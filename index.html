@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云仓 · 进销存管理系统</title>
+<style>
+:root{
+  --brand:#2563eb; --brand-soft:#eff4ff; --brand-dark:#1e40af;
+  --bg:#f3f5f9; --card:#fff; --line:#e7eaf1; --text:#1a2233; --muted:#8590a6;
+  --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+button{font-family:inherit}
+.layout{display:flex;height:100vh}
+
+/* 侧边栏 */
+.side{width:210px;background:#10182b;color:#aeb9d0;display:flex;flex-direction:column;flex-shrink:0}
+.side .logo{padding:20px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.side .logo .lg{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+.side .logo b{color:#fff;font-size:15px;letter-spacing:1px}
+.side .logo small{font-size:10px;display:block;color:#5d6c8a}
+.side nav{padding:14px 10px;flex:1}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:9px;cursor:pointer;font-size:13.5px;font-weight:600;color:#aeb9d0;margin-bottom:3px;transition:.15s}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:linear-gradient(135deg,var(--brand),#3b82f6);color:#fff;box-shadow:0 4px 14px rgba(37,99,235,.4)}
+.side .foot{padding:14px 16px;font-size:11px;color:#5d6c8a;border-top:1px solid rgba(255,255,255,.07)}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:56px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:14px;flex-shrink:0}
+.topbar .crumb{font-size:14px;font-weight:700}
+.topbar .spacer{flex:1}
+.topbar .user{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
+.topbar .ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.page{display:none}.page.active{display:block}
+h2{font-size:17px;margin-bottom:4px}
+.sub{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:17px 18px;box-shadow:0 2px 10px rgba(16,24,43,.05);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+.kpi.g::before{background:var(--ok)}.kpi.o::before{background:var(--warn)}.kpi.r::before{background:var(--bad)}
+.kpi .lbl{font-size:12.5px;color:var(--muted)}
+.kpi .num{font-size:23px;font-weight:800;margin-top:7px}
+.kpi .num .u{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .delta{font-size:11.5px;margin-top:5px;font-weight:600}
+.up{color:var(--ok)}.down{color:var(--bad)}
+
+/* 卡片与图表 */
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 2px 10px rgba(16,24,43,.05);padding:17px 18px}
+.card h4{font-size:14px;margin-bottom:14px}
+.trend{display:flex;align-items:flex-end;gap:6px;height:170px;margin-top:6px}
+.t-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.t-col .bar{width:70%;max-width:30px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#3b82f6,#93c5fd);position:relative;transition:height .5s}
+.t-col .bar.sell{background:linear-gradient(180deg,#16a34a,#86efac)}
+.t-col .bar .v{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);white-space:nowrap}
+.t-col .x{font-size:10px;color:var(--muted)}
+.donut-flex{display:flex;align-items:center;gap:18px;margin-top:8px}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:3px}
+
+/* 表格 */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:13px}
+.toolbar input[type=text]{flex:0 1 300px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13px;outline:none}
+.toolbar input:focus{border-color:var(--brand)}
+.toolbar .sp{flex:1}
+.btn{border:none;cursor:pointer;border-radius:9px;padding:8px 15px;font-size:13px;font-weight:600;transition:.15s}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-dark)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted)}
+.btn.ghost:hover{color:var(--brand);border-color:var(--brand)}
+.btn.tiny{padding:4px 10px;font-size:12px;border-radius:7px}
+.btn.danger-t{background:#fdecec;color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 11px;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);background:#f8f9fc}
+td{padding:10px 11px;border-bottom:1px solid #f1f3f8}
+tr:hover td{background:#f8faff}
+.badge{display:inline-block;font-size:11px;border-radius:5px;padding:3px 9px;font-weight:700}
+.b-blue{background:var(--brand-soft);color:var(--brand)}
+.b-green{background:#e9f9ef;color:var(--ok)}
+.b-orange{background:#fef4e2;color:var(--warn)}
+.b-red{background:#fdecec;color:var(--bad)}
+.b-gray{background:#f0f2f7;color:var(--muted)}
+.stock-warn{color:var(--bad);font-weight:800}
+.op{color:var(--brand);cursor:pointer;font-size:12px;margin-right:8px}
+.op.del{color:var(--bad)}
+
+/* 表单弹窗 */
+.mask{display:none;position:fixed;inset:0;background:rgba(16,24,43,.45);z-index:50;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.mask.show{display:flex}
+.modal{width:500px;background:#fff;border-radius:15px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:86vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13px;outline:none;font-family:inherit;background:#fbfcfe}
+.field input:focus,.field select:focus{border-color:var(--brand);background:#fff}
+.modal .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:30px}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-70px);background:#10182b;color:#fff;font-size:13px;padding:10px 22px;border-radius:24px;transition:.3s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#d3d9e5;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="side">
+    <div class="logo"><span class="lg">云</span><div><b>云仓 ERP</b><small>进销存管理系统 v2.1</small></div></div>
+    <nav>
+      <div class="nav-item active" data-p="dash" onclick="go(this)">📊 经营看板</div>
+      <div class="nav-item" data-p="prod" onclick="go(this)">📦 商品库存</div>
+      <div class="nav-item" data-p="sell" onclick="go(this)">🛒 销售开单</div>
+      <div class="nav-item" data-p="buy" onclick="go(this)">📥 采购入库</div>
+      <div class="nav-item" data-p="bills" onclick="go(this)">📄 单据记录</div>
+      <div class="nav-item" data-p="partners" onclick="go(this)">🤝 往来单位</div>
+    </nav>
+    <div class="foot">演示数据 · localStorage 存储</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb" id="crumb">经营看板</div>
+      <div class="spacer"></div>
+      <span class="badge b-green">● 系统运行正常</span>
+      <div class="user"><div class="ava">管</div>仓库管理员</div>
+    </div>
+
+    <div class="content">
+
+      <!-- 看板 -->
+      <div class="page active" id="p-dash">
+        <h2>经营看板</h2><div class="sub">核心经营指标一览，随单据开立实时更新</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="lbl">累计销售额</div><div class="num" id="kSell">¥0</div><div class="delta up">▲ 环比 +18.6%</div></div>
+          <div class="kpi g"><div class="lbl">毛利额</div><div class="num" id="kProfit">¥0</div><div class="delta up">▲ 毛利率 <span id="kRate">—</span></div></div>
+          <div class="kpi o"><div class="lbl">库存总量</div><div class="num" id="kStock">0<span class="u"> 件</span></div><div class="delta" style="color:var(--muted)">共 <span id="kSku">0</span> 个 SKU</div></div>
+          <div class="kpi r"><div class="lbl">库存预警</div><div class="num" id="kWarn" style="color:var(--bad)">0</div><div class="delta down">▼ 需及时补货</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h4>近 14 日销售 / 采购金额对比（千元）</h4><div class="trend" id="trendChart"></div>
+            <div style="display:flex;gap:16px;margin-top:12px;font-size:11.5px;color:var(--muted)">
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#3b82f6;margin-right:5px"></i>销售金额</span>
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#16a34a;margin-right:5px"></i>采购金额</span>
+            </div>
+          </div>
+          <div class="card"><h4>在库商品分类占比</h4>
+            <div class="donut-flex">
+              <svg id="donut" width="150" height="150" viewBox="0 0 150 150"></svg>
+              <div class="legend" id="donutLg"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 商品 -->
+      <div class="page" id="p-prod">
+        <h2>商品库存</h2><div class="sub">商品档案与实时库存，库存低于预警值自动标红</div>
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" id="prodSearch" placeholder="搜索商品名称 / 编码…" oninput="renderProds()">
+            <div class="sp"></div>
+            <button class="btn primary" onclick="openProd()">＋ 新增商品</button>
+            <button class="btn ghost" onclick="resetDemo()">重置演示数据</button>
+          </div>
+          <table>
+            <thead><tr><th>编码</th><th>商品名称</th><th>分类</th><th>进价</th><th>售价</th><th>库存</th><th>预警值</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="prodBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 销售 -->
+      <div class="page" id="p-sell">
+        <h2>销售开单</h2><div class="sub">选择商品与数量开立销售单，库存自动扣减（不足将拒绝开单）</div>
+        <div class="card" style="max-width:760px">
+          <div class="f2">
+            <div class="field"><label>客户名称</label><input id="sellCust" placeholder="如：杭州某某商贸"></div>
+            <div class="field"><label>商品</label><select id="sellProd"></select></div>
+            <div class="field"><label>数量</label><input id="sellQty" type="number" min="1" value="1"></div>
+            <div class="field"><label>单价（默认售价，可改）</label><input id="sellPrice" type="number" min="0"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <button class="btn primary" onclick="doSell()">✔ 立即开单</button>
+            <span id="sellPreview" style="font-size:12.5px;color:var(--muted)"></span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px"><h4>最近销售单</h4>
+          <table><thead><tr><th>单号</th><th>客户</th><th>商品</th><th>数量</th><th>单价</th><th>金额</th><th>时间</th></tr></thead>
+          <tbody id="sellLog"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 采购 -->
+      <div class="page" id="p-buy">
+        <h2>采购入库</h2><div class="sub">开立采购单自动入库并更新库存</div>
+        <div class="card" style="max-width:760px">
+          <div class="f2">
+            <div class="field"><label>供应商</label><input id="buySup" placeholder="如：广州日用品批发厂"></div>
+            <div class="field"><label>商品</label><select id="buyProd"></select></div>
+            <div class="field"><label>数量</label><input id="buyQty" type="number" min="1" value="1"></div>
+            <div class="field"><label>进价（默认采购价，可改）</label><input id="buyPrice" type="number" min="0"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <button class="btn primary" onclick="doBuy()">✔ 立即入库</button>
+            <span id="buyPreview" style="font-size:12.5px;color:var(--muted)"></span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px"><h4>最近采购单</h4>
+          <table><thead><tr><th>单号</th><th>供应商</th><th>商品</th><th>数量</th><th>单价</th><th>金额</th><th>时间</th></tr></thead>
+          <tbody id="buyLog"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 单据 -->
+      <div class="page" id="p-bills">
+        <h2>单据记录</h2><div class="sub">全部销售 / 采购单据流水，可按类型筛选</div>
+        <div class="card">
+          <div class="toolbar">
+            <select id="billFilter" style="border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13px;outline:none" onchange="renderBills()">
+              <option value="">全部类型</option><option value="sell">销售单</option><option value="buy">采购单</option>
+            </select>
+            <div class="sp"></div>
+            <span style="font-size:12.5px;color:var(--muted)" id="billCount"></span>
+          </div>
+          <table>
+            <thead><tr><th>单号</th><th>类型</th><th>往来单位</th><th>商品</th><th>数量</th><th>金额</th><th>时间</th></tr></thead>
+            <tbody id="billBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 往来 -->
+      <div class="page" id="p-partners">
+        <h2>往来单位</h2><div class="sub">客户与供应商档案</div>
+        <div class="grid2">
+          <div class="card"><h4>客户（<span id="custN">0</span>）</h4>
+            <table><thead><tr><th>名称</th><th>累计交易</th><th>最近交易</th></tr></thead><tbody id="custBody"></tbody></table>
+          </div>
+          <div class="card"><h4>供应商（<span id="supN">0</span>）</h4>
+            <table><thead><tr><th>名称</th><th>累计采购</th><th>最近采购</th></tr></thead><tbody id="supBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 商品弹窗 -->
+<div class="mask" id="prodMask">
+  <div class="modal">
+    <h3 id="prodTitle">新增商品</h3>
+    <div class="f2">
+      <div class="field"><label>商品编码</label><input id="pCode" placeholder="自动生成可留空"></div>
+      <div class="field"><label>分类</label>
+        <select id="pCat"><option>数码电器</option><option>家居日用</option><option>食品饮料</option><option>美妆个护</option><option>服饰配件</option></select>
+      </div>
+      <div class="field" style="grid-column:1/3"><label>商品名称</label><input id="pName" placeholder="商品名称"></div>
+      <div class="field"><label>采购进价</label><input id="pCost" type="number" min="0" placeholder="0.00"></div>
+      <div class="field"><label>销售价</label><input id="pPrice" type="number" min="0" placeholder="0.00"></div>
+      <div class="field"><label>初始库存</label><input id="pStock" type="number" min="0" value="0"></div>
+      <div class="field"><label>库存预警值</label><input id="pWarn" type="number" min="0" value="10"></div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeM('prodMask')">取消</button>
+      <button class="btn primary" onclick="saveProd()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 数据 ================= */
+const CATS = ["数码电器","家居日用","食品饮料","美妆个护","服饰配件"];
+const CAT_COLOR = {"数码电器":"#2563eb","家居日用":"#16a34a","食品饮料":"#d97706","美妆个护":"#c026d3","服饰配件":"#0ea5e9"};
+function seed(){
+  return {
+    prods:[
+      {id:1, code:"SKU-1001", name:"无线蓝牙耳机 Pro", cat:"数码电器", cost:68, price:129, stock:126, warn:20},
+      {id:2, code:"SKU-1002", name:"便携榨汁杯 350ml", cat:"家居日用", cost:22, price:49, stock:18, warn:30},
+      {id:3, code:"SKU-1003", name:"冷萃咖啡液 10 条装", cat:"食品饮料", cost:35, price:69, stock:240, warn:40},
+      {id:4, code:"SKU-1004", name:"氨基酸洁面乳 120g", cat:"美妆个护", cost:18, price:45, stock:9, warn:15},
+      {id:5, code:"SKU-1005", name:"防晒伞 黑胶五折", cat:"服饰配件", cost:26, price:59, stock:75, warn:20},
+      {id:6, code:"SKU-1006", name:"智能体脂秤", cat:"数码电器", cost:39, price:89, stock:52, warn:15},
+      {id:7, code:"SKU-1007", name:"收纳箱 45L 加厚", cat:"家居日用", cost:16, price:39, stock:6, warn:12},
+      {id:8, code:"SKU-1008", name:"儿童保温杯 500ml", cat:"家居日用", cost:24, price:55, stock:88, warn:20},
+    ],
+    bills:[
+      {no:"XS-2401-0012", type:"sell", partner:"杭州星辰商贸", prod:"无线蓝牙耳机 Pro", qty:20, price:129, time:"2024-01-18 14:22"},
+      {no:"CG-2401-0008", type:"buy",  partner:"深圳华科电子厂", prod:"无线蓝牙耳机 Pro", qty:100, price:68, time:"2024-01-16 09:41"},
+      {no:"XS-2401-0011", type:"sell", partner:"个人客户-王先生", prod:"冷萃咖啡液 10 条装", qty:6, price:69, time:"2024-01-15 18:03"},
+      {no:"XS-2401-0010", type:"sell", partner:"宁波优选百货", prod:"防晒伞 黑胶五折", qty:15, price:59, time:"2024-01-14 11:27"},
+      {no:"CG-2401-0007", type:"buy",  partner:"广州日用品批发厂", prod:"收纳箱 45L 加厚", qty:50, price:16, time:"2024-01-13 15:58"},
+    ],
+    custs:[["杭州星辰商贸",28,"2024-01-18"],["宁波优选百货",17,"2024-01-14"],["个人客户-王先生",6,"2024-01-15"],["义乌百货批发行",41,"2024-01-09"]],
+    sups:[["深圳华科电子厂",12,"2024-01-16"],["广州日用品批发厂",31,"2024-01-13"],["云南咖啡庄园直供",8,"2024-01-07"]]
+  };
+}
+let db = JSON.parse(localStorage.getItem("erp_db") || "null") || seed();
+let editProdId = null;
+function persist(){ localStorage.setItem("erp_db", JSON.stringify(db)); }
+function resetDemo(){ if(confirm("恢复为初始演示数据？")){ db = seed(); persist(); renderAll(); toast("已重置演示数据"); } }
+const money = n=>"¥"+n.toLocaleString("zh-CN",{maximumFractionDigits:2});
+const fmtDT = ()=>{ const d=new Date();
+  const p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function genNo(type){
+  const d = new Date(); const p=n=>String(n).padStart(2,"0");
+  const ym = `${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}`;
+  db._seq = (db._seq||{sell:20,buy:10}); 
+  db._seq[type]++;
+  return `${type==="sell"?"XS":"CG"}-${ym}-${p(db._seq[type])}`.replace("XS","XS").replace("CG","CG");
+}
+
+/* ================= 导航 ================= */
+const TITLES = {dash:"经营看板",prod:"商品库存",sell:"销售开单",buy:"采购入库",bills:"单据记录",partners:"往来单位"};
+function go(el){
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  el.classList.add("active");
+  const p = el.dataset.p;
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  document.getElementById("p-"+p).classList.add("active");
+  document.getElementById("crumb").textContent = TITLES[p];
+  if(p==="dash") renderDash();
+  if(p==="prod") renderProds();
+  if(p==="sell"){ fillSelect("sellProd"); renderSellLog(); }
+  if(p==="buy"){ fillSelect("buyProd"); renderBuyLog(); }
+  if(p==="bills") renderBills();
+  if(p==="partners") renderPartners();
+}
+
+/* ================= 看板 ================= */
+function renderDash(){
+  const sells = db.bills.filter(b=>b.type==="sell");
+  const buys = db.bills.filter(b=>b.type==="buy");
+  const sellAmt = sells.reduce((s,b)=>s+b.qty*b.price,0);
+  const costAmt = sells.reduce((s,b)=>s+b.qty*(db.prods.find(p=>p.name===b.prod)?.cost||b.price*0.6),0);
+  const buyAmt = buys.reduce((s,b)=>s+b.qty*b.price,0);
+  document.getElementById("kSell").textContent = money(sellAmt);
+  document.getElementById("kProfit").textContent = money(sellAmt-costAmt);
+  document.getElementById("kRate").textContent = sellAmt?Math.round((sellAmt-costAmt)/sellAmt*100)+"%":"—";
+  document.getElementById("kStock").innerHTML = db.prods.reduce((s,p)=>s+p.stock,0)+'<span class="u"> 件</span>';
+  document.getElementById("kSku").textContent = db.prods.length;
+  const warns = db.prods.filter(p=>p.stock<=p.warn);
+  document.getElementById("kWarn").textContent = warns.length;
+  // 14 日趋势（用真实单据 + 模拟基数）
+  const days = Array.from({length:14},(_,i)=>{ const d=new Date(); d.setDate(d.getDate()-13+i);
+    return `${d.getMonth()+1}/${d.getDate()}`; });
+  const baseS = Array.from({length:14},(_,i)=>2+((i*7)%5)+Math.round(Math.sin(i)*2+3));
+  const baseB = Array.from({length:14},(_,i)=>1+((i*5)%4)+Math.round(Math.cos(i)*1.5+2));
+  baseS[13] += sells.slice(-5).reduce((s,b)=>s+b.qty,0)/4; baseB[13] += buys.slice(-3).reduce((s,b)=>s+b.qty,0)/5;
+  const mx = Math.max(...baseS, ...baseB, 1);
+  document.getElementById("trendChart").innerHTML = days.map((d,i)=>
+    `<div class="t-col">
+      <div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center">
+        <div class="bar sell" style="height:${baseS[i]/mx*92}%"><span class="v">${baseS[i]}k</span></div>
+        <div class="bar" style="height:${baseB[i]/mx*70}%"></div>
+      </div><span class="x">${d}</span></div>`).join("");
+  // 分类占比
+  const catStock = CATS.map(c=>({c, n:db.prods.filter(p=>p.cat===c).reduce((s,p)=>s+p.stock,0)})).filter(x=>x.n>0);
+  const total = catStock.reduce((s,x)=>s+x.n,0)||1;
+  const COLS = Object.values(CAT_COLOR);
+  const C2 = 2*Math.PI*54; let off = 0;
+  document.getElementById("donut").innerHTML = catStock.map((x,i)=>{
+    const seg = x.n/total*C2; const el = `<circle cx="75" cy="75" r="54" fill="none" stroke="${CAT_COLOR[x.c]||COLS[i%5]}" stroke-width="20"
+      stroke-dasharray="${seg} ${C2-seg}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"/>`; off += seg; return el;
+  }).join("") + `<text x="75" y="72" text-anchor="middle" font-size="20" font-weight="800" fill="#1a2233">${total}</text>
+  <text x="75" y="92" text-anchor="middle" font-size="11" fill="#8590a6">在库件数</text>`;
+  document.getElementById("donutLg").innerHTML = catStock.map(x=>
+    `<span><i style="background:${CAT_COLOR[x.c]}"></i>${x.c} · ${x.n} 件（${Math.round(x.n/total*100)}%）</span>`).join("");
+}
+
+/* ================= 商品 ================= */
+function renderProds(){
+  const kw = (document.getElementById("prodSearch")?.value||"").toLowerCase();
+  const rows = db.prods.filter(p=>!kw||p.name.toLowerCase().includes(kw)||p.code.toLowerCase().includes(kw));
+  document.getElementById("prodBody").innerHTML = rows.map(p=>{
+    const warn = p.stock<=p.warn;
+    return `<tr>
+      <td style="color:var(--muted)">${p.code}</td>
+      <td><b>${p.name}</b></td>
+      <td><span class="badge b-blue">${p.cat}</span></td>
+      <td>${money(p.cost)}</td><td><b>${money(p.price)}</b></td>
+      <td class="${warn?"stock-warn":""}">${p.stock}</td><td>${p.warn}</td>
+      <td>${warn?'<span class="badge b-red">库存预警</span>':'<span class="badge b-green">正常</span>'}</td>
+      <td><span class="op" onclick="openProd(${p.id})">编辑</span><span class="op del" onclick="delProd(${p.id})">删除</span></td>
+    </tr>`;
+  }).join("") || '<tr><td colspan="9"><div class="empty">无匹配商品</div></td></tr>';
+}
+function openProd(id){
+  editProdId = id||null;
+  document.getElementById("prodTitle").textContent = id?"编辑商品":"新增商品";
+  const p = db.prods.find(x=>x.id===id);
+  document.getElementById("pCode").value = p?p.code:"";
+  document.getElementById("pName").value = p?p.name:"";
+  document.getElementById("pCat").value = p?p.cat:CATS[0];
+  document.getElementById("pCost").value = p?p.cost:"";
+  document.getElementById("pPrice").value = p?p.price:"";
+  document.getElementById("pStock").value = p?p.stock:0;
+  document.getElementById("pWarn").value = p?p.warn:10;
+  document.getElementById("prodMask").classList.add("show");
+}
+function saveProd(){
+  const name = document.getElementById("pName").value.trim();
+  const cost = +document.getElementById("pCost").value, price = +document.getElementById("pPrice").value;
+  if(!name || !(cost>=0) || !(price>0)){ toast("请填写完整（售价需大于 0）"); return; }
+  if(editProdId){
+    const p = db.prods.find(x=>x.id===editProdId);
+    Object.assign(p, {name, cat:pCat.value, cost, price,
+      stock:+document.getElementById("pStock").value||0, warn:+document.getElementById("pWarn").value||0});
+  } else {
+    const seq = 1000+db.prods.length+1;
+    db.prods.push({id:Date.now(), code:document.getElementById("pCode").value.trim()||`SKU-${seq}`,
+      name, cat:pCat.value, cost, price, stock:+document.getElementById("pStock").value||0, warn:+document.getElementById("pWarn").value||0});
+  }
+  persist(); closeM("prodMask"); renderProds(); toast("商品已保存 ✔");
+}
+function delProd(id){ if(!confirm("删除该商品？")) return; db.prods = db.prods.filter(p=>p.id!==id); persist(); renderProds(); }
+function closeM(id){ document.getElementById(id).classList.remove("show"); }
+
+/* ================= 开单 ================= */
+function fillSelect(which){
+  const el = document.getElementById(which);
+  el.innerHTML = db.prods.map(p=>`<option value="${p.id}">${p.name}（库存 ${p.stock}）</option>`).join("");
+  el.onchange = ()=>previewBill(which);
+  previewBill(which);
+}
+function previewBill(which){
+  const pid = +document.getElementById(which==="sellProd"?"sellProd":"buyProd").value;
+  const qty = +document.getElementById(which==="sellProd"?"sellQty":"buyQty").value||0;
+  const p = db.prods.find(x=>x.id===pid); if(!p) return;
+  if(which==="sellProd"){
+    document.getElementById("sellPrice").value = p.price;
+    document.getElementById("sellPreview").innerHTML = qty>0?`应收金额：<b style="color:var(--brand)">${money(qty*p.price)}</b> · 当前库存 <b>${p.stock}</b> 件${p.stock<qty?' · <span style="color:var(--bad);font-weight:700">库存不足</span>':""}`:"";
+  } else {
+    document.getElementById("buyPrice").value = p.cost;
+    document.getElementById("buyPreview").innerHTML = qty>0?`应付金额：<b style="color:var(--ok)">${money(qty*p.cost)}</b> · 入库后库存 <b>${p.stock+qty}</b> 件`:"";
+  }
+}
+function doSell(){
+  const p = db.prods.find(x=>x.id===+document.getElementById("sellProd").value);
+  const qty = +document.getElementById("sellQty").value;
+  const price = +document.getElementById("sellPrice").value;
+  const cust = document.getElementById("sellCust").value.trim()||"散客";
+  if(!p || qty<=0 || price<=0){ toast("请填写正确的商品与数量"); return; }
+  if(qty > p.stock){ toast(`库存不足：${p.name} 仅剩 ${p.stock} 件，已拒绝开单`); return; }
+  p.stock -= qty;
+  db.bills.unshift({no:genNo("sell"), type:"sell", partner:cust, prod:p.name, qty, price, time:fmtDT()});
+  const c = db.custs.find(c=>c[0]===cust);
+  if(c){ c[1]+=qty*price; c[2]=fmtDT().slice(0,10); } else db.custs.unshift([cust, qty*price, fmtDT().slice(0,10)]);
+  persist(); renderSellLog(); renderDash();
+  document.getElementById("sellPreview").innerHTML = "";
+  toast(`开单成功 ${money(qty*price)}，库存已扣减 ✔`);
+}
+function doBuy(){
+  const p = db.prods.find(x=>x.id===+document.getElementById("buyProd").value);
+  const qty = +document.getElementById("buyQty").value;
+  const price = +document.getElementById("buyPrice").value;
+  const sup = document.getElementById("buySup").value.trim()||"默认供应商";
+  if(!p || qty<=0 || price<=0){ toast("请填写正确的商品与数量"); return; }
+  p.stock += qty;
+  db.bills.unshift({no:genNo("buy"), type:"buy", partner:sup, prod:p.name, qty, price, time:fmtDT()});
+  const s = db.sups.find(s=>s[0]===sup);
+  if(s){ s[1]+=qty*price; s[2]=fmtDT().slice(0,10); } else db.sups.unshift([sup, qty*price, fmtDT().slice(0,10)]);
+  persist(); renderBuyLog(); renderDash();
+  document.getElementById("buyPreview").innerHTML = "";
+  toast(`入库成功 ${p.name} ×${qty}，库存已更新 ✔`);
+}
+function renderSellLog(){
+  document.getElementById("sellLog").innerHTML = db.bills.filter(b=>b.type==="sell").slice(0,8).map(b=>
+    `<tr><td><b>${b.no}</b></td><td>${b.partner}</td><td>${b.prod}</td><td>${b.qty}</td><td>${money(b.price)}</td>
+    <td><b style="color:var(--brand)">${money(b.qty*b.price)}</b></td><td style="color:var(--muted);font-size:12px">${b.time}</td></tr>`).join("")
+    || '<tr><td colspan="7"><div class="empty">暂无销售单</div></td></tr>';
+}
+function renderBuyLog(){
+  document.getElementById("buyLog").innerHTML = db.bills.filter(b=>b.type==="buy").slice(0,8).map(b=>
+    `<tr><td><b>${b.no}</b></td><td>${b.partner}</td><td>${b.prod}</td><td>${b.qty}</td><td>${money(b.price)}</td>
+    <td><b style="color:var(--ok)">${money(b.qty*b.price)}</b></td><td style="color:var(--muted);font-size:12px">${b.time}</td></tr>`).join("")
+    || '<tr><td colspan="7"><div class="empty">暂无采购单</div></td></tr>';
+}
+
+/* ================= 单据 & 往来 ================= */
+function renderBills(){
+  const f = document.getElementById("billFilter").value;
+  const rows = db.bills.filter(b=>!f||b.type===f);
+  document.getElementById("billCount").textContent = `共 ${rows.length} 张单据`;
+  document.getElementById("billBody").innerHTML = rows.map(b=>
+    `<tr><td><b>${b.no}</b></td><td><span class="badge ${b.type==="sell"?"b-blue":"b-green"}">${b.type==="sell"?"销售单":"采购单"}</span></td>
+    <td>${b.partner}</td><td>${b.prod}</td><td>${b.qty}</td><td><b>${money(b.qty*b.price)}</b></td>
+    <td style="color:var(--muted);font-size:12px">${b.time}</td></tr>`).join("")
+    || '<tr><td colspan="7"><div class="empty">暂无单据</div></td></tr>';
+}
+function renderPartners(){
+  document.getElementById("custN").textContent = db.custs.length;
+  document.getElementById("supN").textContent = db.sups.length;
+  document.getElementById("custBody").innerHTML = db.custs.map(c=>
+    `<tr><td><b>${c[0]}</b></td><td>${money(c[1])}</td><td style="color:var(--muted);font-size:12px">${c[2]}</td></tr>`).join("");
+  document.getElementById("supBody").innerHTML = db.sups.map(s=>
+    `<tr><td><b>${s[0]}</b></td><td>${money(s[1])}</td><td style="color:var(--muted);font-size:12px">${s[2]}</td></tr>`).join("");
+}
+
+let toastTimer;
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200); }
+["sellQty","sellPrice","buyQty","buyPrice"].forEach(id=>document.addEventListener("input",e=>{
+  if(e.target.id==="sellQty"||e.target.id==="sellProd"||e.target.id==="buyQty"||e.target.id==="buyProd") previewBill(e.target.id.startsWith("sell")?"sellProd":"buyProd");
+}));
+function renderAll(){ renderDash(); renderProds(); renderBills(); renderPartners(); }
+document.getElementById("prodMask").addEventListener("click",e=>{ if(e.target.id==="prodMask") closeM("prodMask"); });
+renderAll();
+</script>
+</body>
+</html>
